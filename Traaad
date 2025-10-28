@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Торговый бот</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #3498db;
+            --success: #27ae60;
+            --danger: #e74c3c;
+            --warning: #f39c12;
+            --light: #ecf0f1;
+            --dark: #34495e;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            background-color: var(--primary);
+            color: white;
+            padding: 15px 0;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .logo {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+        
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background-color: var(--success);
+        }
+        
+        .status-dot.inactive {
+            background-color: var(--danger);
+        }
+        
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        @media (max-width: 768px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .card {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .card-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+        
+        .balance-info {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .balance-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        
+        .balance-label {
+            color: #666;
+        }
+        
+        .balance-value {
+            font-weight: 600;
+        }
+        
+        .profit {
+            color: var(--success);
+        }
+        
+        .loss {
+            color: var(--danger);
+        }
+        
+        .positions-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .positions-table th, .positions-table td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .positions-table th {
+            color: #666;
+            font-weight: 500;
+        }
+        
+        .btn {
+            padding: 8px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        
+        .btn-primary {
+            background-color: var(--secondary);
+            color: white;
+        }
+        
+        .btn-success {
+            background-color: var(--success);
+            color: white;
+        }
+        
+        .btn-danger {
+            background-color: var(--danger);
+            color: white;
+        }
+        
+        .btn-warning {
+            background-color: var(--warning);
+            color: white;
+        }
+        
+        .btn:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        .form-label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+        
+        .form-control {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 1rem;
+        }
+        
+        .tabs {
+            display: flex;
+            border-bottom: 1px solid #ddd;
+            margin-bottom: 15px;
+        }
+        
+        .tab {
+            padding: 10px 15px;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+        }
+        
+        .tab.active {
+            border-bottom-color: var(--secondary);
+            color: var(--secondary);
+            font-weight: 500;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .chart-container {
+            height: 300px;
+            margin-top: 20px;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .notification {
+            padding: 10px 15px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .notification.success {
+            background-color: rgba(39, 174, 96, 0.1);
+            color: var(--success);
+            border-left: 3px solid var(--success);
+        }
+        
+        .notification.error {
+            background-color: rgba(231, 76, 60, 0.1);
+            color: var(--danger);
+            border-left: 3px solid var(--danger);
+        }
+        
+        .notification.warning {
+            background-color: rgba(243, 156, 18, 0.1);
+            color: var(--warning);
+            border-left: 3px solid var(--warning);
+        }
+        
+        .close-notification {
+            background: none;
+            border: none;
+            font-size: 1.2rem;
+            cursor: pointer;
+            color: inherit;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="header-content">
+                <div class="logo">Торговый бот</div>
+                <div class="status-indicator">
+                    <span>Статус: </span>
+                    <div class="status-dot" id="statusDot"></div>
+                    <span id="statusText">Активен</span>
+                </div>
+            </div>
+        </div>
+    </header>
+    
+    <div class="container">
+        <div class="notification success" id="successNotification" style="display: none;">
+            <span id="successMessage">Операция выполнена успешно</span>
+            <button class="close-notification" onclick="closeNotification('successNotification')">×</button>
+        </div>
+        
+        <div class="notification error" id="errorNotification" style="display: none;">
+            <span id="errorMessage">Произошла ошибка</span>
+            <button class="close-notification" onclick="closeNotification('errorNotification')">×</button>
+        </div>
+        
+        <div class="dashboard">
+            <div class="left-column">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Баланс и статистика</div>
+                    </div>
+                    <div class="balance-info">
+                        <div class="balance-item">
+                            <span class="balance-label">Общий баланс:</span>
+                            <span class="balance-value" id="totalBalance">$10,250.75</span>
+                        </div>
+                        <div class="balance-item">
+                            <span class="balance-label">Свободные средства:</span>
+                            <span class="balance-value" id="availableBalance">$5,120.50</span>
+                        </div>
+                        <div class="balance-item">
+                            <span class="balance-label">В открытых позициях:</span>
+                            <span class="balance-value" id="inPositions">$5,130.25</span>
+                        </div>
+                        <div class="balance-item">
+                            <span class="balance-label">Доходность за сегодня:</span>
+                            <span class="balance-value profit" id="todayProfit">+$125.30 (+1.24%)</span>
+                        </div>
+                        <div class="balance-item">
+                            <span class="balance-label">Общая доходность:</span>
+                            <span class="balance-value profit" id="totalProfit">+$1,250.75 (+13.89%)</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Открытые позиции</div>
+                    </div>
+                    <table class="positions-table">
+                        <thead>
+                            <tr>
+                                <th>Актив</th>
+                                <th>Тип</th>
+                                <th>Объем</th>
+                                <th>Цена входа</th>
+                                <th>Текущая цена</th>
+                                <th>P/L</th>
+                                <th>Действие</th>
+                            </tr>
+                        </thead>
+                        <tbody id="positionsTable">
+                            <!-- Данные будут загружены через JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">История сделок</div>
+                    </div>
+                    <table class="positions-table">
+                        <thead>
+                            <tr>
+                                <th>Время</th>
+                                <th>Актив</th>
+                                <th>Тип</th>
+                                <th>Объем</th>
+                                <th>Цена</th>
+                                <th>P/L</th>
+                            </tr>
+                        </thead>
+                        <tbody id="historyTable">
+                            <!-- Данные будут загружены через JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <div class="right-column">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">График цены</div>
+                    </div>
+                    <div class="chart-container" id="priceChart">
+                        <!-- Здесь будет график -->
+                        <div style="display: flex; justify-content: center; align-items: center; height: 100%; color: #666;">
+                            График будет отображаться здесь
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Управление ботом</div>
+                    </div>
+                    <div class="controls">
+                        <button class="btn btn-success" id="startBot">Запустить бота</button>
+                        <button class="btn btn-danger" id="stopBot">Остановить бота</button>
+                        <button class="btn btn-primary" id="manualTrade">Ручная торговля</button>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="tabs">
+                        <div class="tab active" data-tab="settings">Настройки</div>
+                        <div class="tab" data-tab="strategy">Стратегия</div>
+                        <div class="tab" data-tab="api">API ключи</div>
+                    </div>
+                    
+                    <div class="tab-content active" id="settingsTab">
+                        <div class="form-group">
+                            <label class="form-label">Торговый режим</label>
+                            <select class="form-control" id="tradingMode">
+                                <option value="demo">Демо-режим</option>
+                                <option value="real">Реальный режим</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Максимальный размер позиции (%)</label>
+                            <input type="number" class="form-control" id="maxPositionSize" value="5" min="1" max="100">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Стоп-лосс (%)</label>
+                            <input type="number" class="form-control" id="stopLoss" value="2" min="0.1" max="50" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Тейк-профит (%)</label>
+                            <input type="number" class="form-control" id="takeProfit" value="4" min="0.1" max="50" step="0.1">
+                        </div>
+                        <button class="btn btn-primary" id="saveSettings">Сохранить настройки</button>
+                    </div>
+                    
+                    <div class="tab-content" id="strategyTab">
+                        <div class="form-group">
+                            <label class="form-label">Торговая стратегия</label>
+                            <select class="form-control" id="tradingStrategy">
+                                <option value="trend">Трендовая</option>
+                                <option value="mean">Возврат к среднему</option>
+                                <option value="breakout">Пробой уровней</option>
+                                <option value="scalping">Скальпинг</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Таймфрейм</label>
+                            <select class="form-control" id="timeframe">
+                                <option value="1m">1 минута</option>
+                                <option value="5m">5 минут</option>
+                                <option value="15m">15 минут</option>
+                                <option value="1h">1 час</option>
+                                <option value="4h">4 часа</option>
+                                <option value="1d">1 день</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Индикаторы</label>
+                            <div>
+                                <input type="checkbox" id="rsiIndicator" checked>
+                                <label for="rsiIndicator">RSI</label>
+                            </div>
+                            <div>
+                                <input type="checkbox" id="macdIndicator" checked>
+                                <label for="macdIndicator">MACD</label>
+                            </div>
+                            <div>
+                                <input type="checkbox" id="bollingerIndicator">
+                                <label for="bollingerIndicator">Полосы Боллинджера</label>
+                            </div>
+                        </div>
+                        <button class="btn btn-primary" id="saveStrategy">Сохранить стратегию</button>
+                    </div>
+                    
+                    <div class="tab-content" id="apiTab">
+                        <div class="form-group">
+                            <label class="form-label">API ключ</label>
+                            <input type="password" class="form-control" id="apiKey" placeholder="Введите API ключ">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Секретный ключ</label>
+                            <input type="password" class="form-control" id="secretKey" placeholder="Введите секретный ключ">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Биржа</label>
+                            <select class="form-control" id="exchange">
+                                <option value="binance">Binance</option>
+                                <option value="bybit">Bybit</option>
+                                <option value="kucoin">KuCoin</option>
+                                <option value="okx">OKX</option>
+                            </select>
+                        </div>
+                        <button class="btn btn-primary" id="saveApi">Сохранить API ключи</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Инициализация данных
+        let botStatus = true; // true - активен, false - неактивен
+        let positions = [
+            { asset: 'BTC/USDT', type: 'LONG', volume: 0.05, entryPrice: 42500, currentPrice: 43250, pnl: 375 },
+            { asset: 'ETH/USDT', type: 'SHORT', volume: 0.8, entryPrice: 2550, currentPrice: 2520, pnl: 24 }
+        ];
+        
+        let tradeHistory = [
+            { time: '10:25:15', asset: 'SOL/USDT', type: 'LONG', volume: 2.5, price: 102.5, pnl: 12.5 },
+            { time: '10:15:30', asset: 'ADA/USDT', type: 'SHORT', volume: 100, price: 0.52, pnl: -5.2 },
+            { time: '09:45:22', asset: 'BTC/USDT', type: 'LONG', volume: 0.02, price: 42800, pnl: 90 },
+            { time: '09:30:10', asset: 'ETH/USDT', type: 'LONG', volume: 0.5, price: 2530, pnl: -25 }
+        ];
+        
+        // Функции для работы с интерфейсом
+        function updateStatus() {
+            const statusDot = document.getElementById('statusDot');
+            const statusText = document.getElementById('statusText');
+            
+            if (botStatus) {
+                statusDot.classList.remove('inactive');
+                statusText.textContent = 'Активен';
+            } else {
+                statusDot.classList.add('inactive');
+                statusText.textContent = 'Неактивен';
+            }
+        }
+        
+        function updatePositionsTable() {
+            const tableBody = document.getElementById('positionsTable');
+            tableBody.innerHTML = '';
+            
+            positions.forEach(position => {
+                const row = document.createElement('tr');
+                const pnlClass = position.pnl >= 0 ? 'profit' : 'loss';
+                
+                row.innerHTML = `
+                    <td>${position.asset}</td>
+                    <td>${position.type}</td>
+                    <td>${position.volume}</td>
+                    <td>$${position.entryPrice.toLocaleString()}</td>
+                    <td>$${position.currentPrice.toLocaleString()}</td>
+                    <td class="${pnlClass}">$${position.pnl.toLocaleString()}</td>
+                    <td><button class="btn btn-danger btn-sm" onclick="closePosition('${position.asset}')">Закрыть</button></td>
+                `;
+                
+                tableBody.appendChild(row);
+            });
+        }
+        
+        function updateHistoryTable() {
+            const tableBody = document.getElementById('historyTable');
+            tableBody.innerHTML = '';
+            
+            tradeHistory.forEach(trade => {
+                const row = document.createElement('tr');
+                const pnlClass = trade.pnl >= 0 ? 'profit' : 'loss';
+                
+                row.innerHTML = `
+                    <td>${trade.time}</td>
+                    <td>${trade.asset}</td>
+                    <td>${trade.type}</td>
+                    <td>${trade.volume}</td>
+                    <td>$${trade.price.toLocaleString()}</td>
+                    <td class="${pnlClass}">$${trade.pnl.toLocaleString()}</td>
+                `;
+                
+                tableBody.appendChild(row);
+            });
+        }
+        
+        function closePosition(asset) {
+            if (confirm(`Вы уверены, что хотите закрыть позицию ${asset}?`)) {
+                // В реальном приложении здесь был бы запрос к API
+                showNotification('success', `Позиция ${asset} успешно закрыта`);
+                
+                // Обновляем данные
+                positions = positions.filter(p => p.asset !== asset);
+                updatePositionsTable();
+            }
+        }
+        
+        function showNotification(type, message) {
+            const notification = document.getElementById(`${type}Notification`);
+            const messageElement = document.getElementById(`${type}Message`);
+            
+            messageElement.textContent = message;
+            notification.style.display = 'flex';
+            
+            // Автоматическое скрытие через 5 секунд
+            setTimeout(() => {
+                notification.style.display = 'none';
+            }, 5000);
+        }
+        
+        function closeNotification(id) {
+            document.getElementById(id).style.display = 'none';
+        }
+        
+        // Инициализация при загрузке страницы
+        document.addEventListener('DOMContentLoaded', function() {
+            updateStatus();
+            updatePositionsTable();
+            updateHistoryTable();
+            
+            // Обработчики вкладок
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.addEventListener('click', function() {
+                    // Убираем активный класс у всех вкладок и контента
+                    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                    
+                    // Добавляем активный класс текущей вкладке и соответствующему контенту
+                    this.classList.add('active');
+                    const tabId = this.getAttribute('data-tab');
+                    document.getElementById(`${tabId}Tab`).classList.add('active');
+                });
+            });
+            
+            // Обработчики кнопок
+            document.getElementById('startBot').addEventListener('click', function() {
+                botStatus = true;
+                updateStatus();
+                showNotification('success', 'Торговый бот запущен');
+            });
+            
+            document.getElementById('stopBot').addEventListener('click', function() {
+                botStatus = false;
+                updateStatus();
+                showNotification('warning', 'Торговый бот остановлен');
+            });
+            
+            document.getElementById('manualTrade').addEventListener('click', function() {
+                // В реальном приложении здесь открывалось бы модальное окно для ручной торговли
+                showNotification('info', 'Функция ручной торговли в разработке');
+            });
+            
+            document.getElementById('saveSettings').addEventListener('click', function() {
+                showNotification('success', 'Настройки успешно сохранены');
+            });
+            
+            document.getElementById('saveStrategy').addEventListener('click', function() {
+                showNotification('success', 'Стратегия успешно сохранена');
+            });
+            
+            document.getElementById('saveApi').addEventListener('click', function() {
+                showNotification('success', 'API ключи успешно сохранены');
+            });
+        });
+    </script>
+</body>
+</html>
